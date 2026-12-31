@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monthly Net Worth &amp; Expense Snapshot</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">₹</div>
+        <div>
+          <h1>Monthly Snapshot</h1>
+          <p class="subtitle">Bank accounts, investments &amp; money lent</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <select id="currencySelect" class="select-input" title="Currency">
+          <option value="INR">₹ INR</option>
+          <option value="USD">$ USD</option>
+          <option value="EUR">€ EUR</option>
+          <option value="GBP">£ GBP</option>
+        </select>
+
+        <button id="exportCsvBtn" class="btn btn-secondary" title="Export all months to CSV for Excel">
+          Export CSV
+        </button>
+        <button id="exportJsonBtn" class="btn btn-secondary" title="Download full JSON backup">
+          Backup
+        </button>
+        <label class="btn btn-secondary file-label" title="Restore from JSON backup">
+          Restore
+          <input type="file" id="importJsonInput" accept=".json" hidden />
+        </label>
+        <button id="newMonthBtn" class="btn btn-primary">+ New Month</button>
+      </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main class="main-grid">
+      <!-- Left Sidebar: Month History -->
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <h2>Months</h2>
+          <button id="loadSampleBtn" class="btn-link" title="Load sample data">Sample Data</button>
+        </div>
+        <div id="monthList" class="month-list"></div>
+      </aside>
+
+      <!-- Right Content: Active Month Dashboard -->
+      <section class="content" id="mainContent">
+        <!-- Summary Cards -->
+        <div class="summary-grid">
+          <div class="summary-card total-card">
+            <span class="card-label">Total Net Worth</span>
+            <div class="card-value" id="totalNetWorth">—</div>
+            <div class="card-delta" id="totalDelta">No previous month</div>
+          </div>
+
+          <div class="summary-card">
+            <span class="card-label">Bank Accounts</span>
+            <div class="card-value" id="totalBank">—</div>
+            <div class="card-delta" id="bankDelta">—</div>
+          </div>
+
+          <div class="summary-card">
+            <span class="card-label">Investments</span>
+            <div class="card-value" id="totalInvestments">—</div>
+            <div class="card-delta" id="investmentsDelta">—</div>
+          </div>
+
+          <div class="summary-card">
+            <span class="card-label">Money Given</span>
+            <div class="card-value" id="totalLent">—</div>
+            <div class="card-delta" id="lentDelta">—</div>
+          </div>
+        </div>
+
+        <!-- Insights Strip -->
+        <div class="panel insights-panel">
+          <div class="panel-header">
+            <h3>Monthly Insights</h3>
+            <div class="income-inline">
+              <label for="monthIncome" class="muted">Monthly Income (optional):</label>
+              <input type="number" id="monthIncome" class="text-input income-input" placeholder="e.g. 120000" />
+            </div>
+          </div>
+          <div class="insights-grid" id="insightsGrid">
+            <div class="insight-item">
+              <span class="insight-label">Saved vs Last Month</span>
+              <span class="insight-value" id="insightSaved">—</span>
+            </div>
+            <div class="insight-item">
+              <span class="insight-label">Estimated Expenses</span>
+              <span class="insight-value" id="insightExpenses">—</span>
+            </div>
+            <div class="insight-item">
+              <span class="insight-label">Savings Rate</span>
+              <span class="insight-value" id="insightRate">—</span>
+            </div>
+            <div class="insight-item">
+              <span class="insight-label">Avg Monthly Savings</span>
+              <span class="insight-value" id="insightAvg">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Trend Chart -->
+        <div class="panel chart-panel">
+          <div class="panel-header">
+            <h3>Net Worth Trend</h3>
+            <span class="muted" id="chartSubtitle">Last 12 months</span>
+          </div>
+          <div class="chart-wrap">
+            <svg id="trendChart" class="trend-chart" viewBox="0 0 700 180" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+
+        <!-- Monthly Note -->
+        <div class="panel note-panel">
+          <div class="panel-header">
+            <h3>Monthly Note <span class="muted">(Why did this month cost more/less?)</span></h3>
+            <span class="save-indicator" id="saveIndicator">Saved</span>
+          </div>
+          <textarea
+            id="monthNote"
+            class="note-textarea"
+            rows="2"
+            placeholder="e.g., Car service ₹18k, annual insurance renewal, Goa trip..."
+          ></textarea>
+        </div>
+
+        <!-- Three Buckets -->
+        <div class="buckets-grid">
+          <!-- Bank Accounts -->
+          <div class="panel bucket-panel">
+            <div class="panel-header">
+              <h3>Bank Accounts</h3>
+              <button class="btn btn-sm btn-secondary add-row-btn" data-bucket="banks">+ Add</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Account</th>
+                    <th class="num-col">Balance</th>
+                    <th class="action-col"></th>
+                  </tr>
+                </thead>
+                <tbody id="banksBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Investments -->
+          <div class="panel bucket-panel">
+            <div class="panel-header">
+              <h3>Investments</h3>
+              <button class="btn btn-sm btn-secondary add-row-btn" data-bucket="investments">+ Add</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Asset / Fund</th>
+                    <th class="num-col">Value</th>
+                    <th class="action-col"></th>
+                  </tr>
+                </thead>
+                <tbody id="investmentsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Money Given to People -->
+          <div class="panel bucket-panel">
+            <div class="panel-header">
+              <h3>Money Given to People</h3>
+              <button class="btn btn-sm btn-secondary add-row-btn" data-bucket="lent">+ Add</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Person / Note</th>
+                    <th class="num-col">Amount</th>
+                    <th class="action-col"></th>
+                  </tr>
+                </thead>
+                <tbody id="lentBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- New Month Modal -->
+  <div id="newMonthModal" class="modal hidden">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-card">
+      <h3>Add Monthly Snapshot</h3>
+      <p class="muted">Select the month. Balances will be copied from your latest month so you only update what changed.</p>
+      <div class="form-group">
+        <label for="newMonthInput">Month</label>
+        <input type="month" id="newMonthInput" class="text-input" />
+      </div>
+      <div class="modal-actions">
+        <button id="cancelModalBtn" class="btn btn-secondary">Cancel</button>
+        <button id="confirmNewMonthBtn" class="btn btn-primary">Create Snapshot</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
